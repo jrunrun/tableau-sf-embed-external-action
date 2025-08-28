@@ -11,10 +11,10 @@ This project requires Tableau Connected App credentials to be configured. Follow
 1. **Choose your record name** (e.g., `myapp`, `production`, etc.)
 2. **Copy and rename the template file:**
    ```bash
-   cp force-app/main/default/customMetadata/TableauConnectedApp.rcgsepulse.md-meta.xml.template \
+   cp force-app/main/default/customMetadata/TableauConnectedApp.YOUR_RECORD_NAME.md-meta.xml.template \
       force-app/main/default/customMetadata/TableauConnectedApp.YOUR_RECORD_NAME.md-meta.xml
    ```
-3. **Update the label field** in the file to match your record name
+3. **Update YOUR_RECORD_NAME** in the file contents and name match your record name
 
 4. **Update the configuration file** with your actual Tableau credentials:
    - `SiteName__c`: Your Tableau site name
