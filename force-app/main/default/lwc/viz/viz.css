@@ -1,0 +1,10 @@
+.slds-card {
+    width: 100%; /* Card will expand to fill its parent container */
+    /* To constrain the card width, uncomment the next line: */
+    /* max-width: 800px; margin: 2rem auto; */
+}
+
+.viz-embed {
+    margin-top: 1.5rem;
+}
+

@@ -1,0 +1,236 @@
+public with sharing class CATokenGenerator {
+
+    public CATokenGenerator() {
+
+    }
+
+    private static TableauConnectedApp__mdt ca;
+    private static String ts_ca_iss;
+    private static String ts_ca_kid;
+    private static String ts_ca_secret;
+
+    @AuraEnabled(cacheable=false)
+    public static List<TableauConnectedApp__mdt> getTableauEnvConfig(String siteName) {
+        // DeveloperName is unique id
+        List<TableauConnectedApp__mdt> tabEnv = [SELECT DeveloperName, secret__c, kid__c, clientId__c, SiteName__c, TableauCloud__c  FROM TableauConnectedApp__mdt];
+    
+        // Search for matching environment based off siteName
+        for(TableauConnectedApp__mdt env : tabEnv) {
+            if(env.SiteName__c == siteName) {
+                ca = env;
+                ts_ca_iss = env.clientId__c;
+                ts_ca_kid = env.kid__c;
+                ts_ca_secret = env.secret__c;
+                break;
+            }
+        }
+        
+        if(ca == null) {
+            throw new AuraHandledException('No matching Tableau environment found');
+        }
+        
+        return new List<TableauConnectedApp__mdt>{ca};
+    }
+
+
+    // Get views from custom metadata
+    @AuraEnabled(cacheable=false)
+    public static List<TableauView__mdt> getViews() {
+        // DeveloperName is unique id
+        List<TableauView__mdt> views = [SELECT DeveloperName, contentUrl__c, viewName__c FROM TableauView__mdt];
+    
+        // Log the entire list of views
+        System.debug('Views: ' + views);
+        return views;
+    }
+
+    // Get views from custom metadata
+    @AuraEnabled(cacheable=false)
+    public static List<TableauMetric__mdt> getMetrics() {
+        // DeveloperName is unique id
+        List<TableauMetric__mdt> metrics = [SELECT DeveloperName, metricId__c, metricName__c FROM TableauMetric__mdt];
+    
+        // Log the entire list of views
+        System.debug('Metrics: ' + metrics);
+        return metrics;
+    }
+
+    
+
+    // Returns user's email & division (Map)
+    // @AuraEnabled annotation makes the method accessible via LWC
+
+    /* 
+    Partner/Community/Experience Cloud users are associated with a Contact, which has a relationship to an Account. 
+    */
+    @AuraEnabled(cacheable=false)
+    public static Map<String, String> getUserDetails() {
+        // Get the user's division, email, and account name
+        User currentUser = [SELECT Email, Division, ContactId FROM User WHERE Id = :UserInfo.getUserId()];
+        String accountName = '';
+
+        if (currentUser.ContactId != null) {
+            // Query the Contact to get the Account Name
+            Contact userContact = [SELECT Account.Name FROM Contact WHERE Id = :currentUser.ContactId];
+            accountName = userContact.Account.Name;
+            System.debug('Account Name: ' + accountName);
+        }
+
+        Map<String, String> userDetails = new Map<String, String>{
+            'Email' => currentUser.Email,
+            'Division' => currentUser.Division,
+            'Account' => accountName
+        };
+        return userDetails;
+    }
+
+    // helper to convert comma delimited strings to list
+    public static List<String> convertStringToList(String input) {
+        return input.split(',\\s*');
+    }
+
+    // helper to get authenticated user's Division field for UAF
+    public static String getCurrentUserDivision() {
+        User currentUser = [SELECT Division FROM User WHERE Id = :UserInfo.getUserId()];
+        return currentUser.Division;
+    }
+
+    // helper to get authenticated user's Account Name field for UAF
+    public static String getCurrentUserAccountName() {
+        User currentUser = [SELECT Email, Division, ContactId FROM User WHERE Id = :UserInfo.getUserId()];
+        String accountName = '';
+        if (currentUser.ContactId != null) {
+            // Query the Contact to get the Account Name
+            Contact userContact = [SELECT Account.Name FROM Contact WHERE Id = :currentUser.ContactId];
+            accountName = userContact.Account.Name;
+        }
+        return accountName;
+    }
+
+
+             
+
+    @AuraEnabled(cacheable=false)
+    public static List<Opportunity> getCurrentUserOpportunities() {
+    // Query to fetch opportunities where the current user is the owner
+    List<Opportunity> opps = [SELECT Id, Name, CloseDate, Amount FROM Opportunity WHERE OwnerId = :UserInfo.getUserId()];
+    return opps;
+    }
+
+
+
+
+    
+
+    // helper to get aauthenticated user's username
+    public static String getCurrentUserUsername() {
+        User currentUser = [SELECT Username FROM User WHERE Id = :UserInfo.getUserId()];
+        return currentUser.Username;
+    }
+
+    // helper method for base64 url encoding
+    private static String base64UrlEncode(Blob input) {
+        String output = EncodingUtil.base64Encode(input);
+        output = output.replace('+', '-');
+        output = output.replace('/', '_');
+        output = output.replace('=', '');
+        return output;
+    }
+
+    // helper to create a list of required Tableau claims
+    public static List<String> getTableauClaims(String input) { 
+        List<String> scopes;
+        if (input == 'SSO') {
+            // Add tableau scopes (List)
+            scopes = new List<String>{
+                'tableau:views:embed',
+                'tableau:views:embed_authoring',
+                'tableau:metrics:embed',
+                'tableau:insights:embed'
+            };
+        } else if (input == 'REST_API') {
+            // Add tableau scopes (List)
+            scopes = new List<String>{
+                'tableau:datasources:*',
+                'tableau:metrics:*',
+                'tableau:workbooks:*',
+                'tableau:groups:*',
+                'tableau:projects:*',
+                'tableau:users:*',
+                'tableau:tasks:*',
+                'tableau:views:embed',
+                'tableau:views:embed_authoring',
+                'tableau:ask_data:embed',
+                'tableau:insight_definitions_metrics:read', 
+                'tableau:insight_metrics:read',
+                'tableau:metric_subscriptions:read',
+                'tableau:insights:embed',
+                'tableau:data_driven_alerts:read',
+                'tableau:data_driven_alerts:update',
+                'tableau:viz_data_service:read'
+            };
+        }
+        return scopes;
+    }
+   
+    // Returns JWT (String)
+    // @AuraEnabled annotation makes the method accessible via LWC 
+    @AuraEnabled(cacheable=false)
+    public static String generateJWT(String tokenType, String siteName) {
+        // get secret, secret_id, client_id from custom meta data object 
+        getTableauEnvConfig(siteName);
+
+        // getCurrentUserOpportunities();
+
+
+        // Header (Map)
+        Map<String, String> header = new Map<String, String>();
+        header.put('alg', 'HS256');
+        header.put('iss', ts_ca_iss);
+        header.put('kid', ts_ca_kid);
+        header.put('typ', 'JWT');
+        // Claims (Map)
+        Map<String, Object> claims = new Map<String, Object>();
+        claims.put('iss', ts_ca_iss);
+        // Add expiration
+        Datetime now = Datetime.now();
+        Datetime exp = now.addMinutes(5);
+        claims.put('exp', exp.getTime()/1000); // Convert to seconds
+        // Add UUID
+        Blob base = Crypto.GenerateAESKey(128);
+        String h = EncodingUtil.ConvertTohex(base);
+        String uuid = h.SubString(0,8)+ '-' + h.SubString(8,12) + '-' + h.SubString(12,16) + '-' + h.SubString(16,20) + '-' + h.substring(20);
+        claims.put('jti', uuid); 
+        claims.put('aud', 'tableau');
+        claims.put('sub', getCurrentUserUsername());
+        List<String> scp = getTableauClaims(tokenType);
+        claims.put('scp', scp);
+
+        // TODO: make this dynamic; add claims if passed in to make this more multipurpose
+        String uafValues = getCurrentUserAccountName();
+        List<String> uafValuesList = convertStringToList(uafValues);
+        claims.put('Account Name', uafValuesList);
+        // uafValues = getCurrentUserDivision();
+        // uafValuesList = convertStringToList(uafValues);
+        // claims.put('Region', uafValuesList);
+        // Encode Header and Claims
+        String encodedHeader = base64UrlEncode(Blob.valueOf(JSON.serialize(header)));
+        String encodedClaims = base64UrlEncode(Blob.valueOf(JSON.serialize(claims)));
+        // Create JWT
+        String jwt = encodedHeader + '.' + encodedClaims;
+        // Sign JWT 
+        Blob hmacData = Crypto.generateMac('hmacSHA256', Blob.valueOf(jwt), Blob.valueOf(ts_ca_secret));
+        // Encode JWT
+        String signature = base64UrlEncode(hmacData);
+        // Add signature to JWT
+        jwt += '.' + signature;
+        return jwt;
+    }
+
+    // @AuraEnabled(cacheable=true)
+    // public static List<AgentTopic__c> getAgentTopics(String agentId) {
+    //     return [SELECT Id, Name, Topic__c, Proficiency__c 
+    //             FROM AgentTopic__c 
+    //             WHERE Agent__c = :agentId];
+    // }
+}

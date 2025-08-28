@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>YOUR_RECORD_NAME</label>
+    <protected>false</protected>
+    <values>
+        <field>SiteName__c</field>
+        <value xsi:type="xsd:string">YOUR_SITE_NAME</value>
+    </values>
+    <values>
+        <field>TableauCloud__c</field>
+        <value xsi:type="xsd:string">https://YOUR_TABLEAU_INSTANCE.online.tableau.com</value>
+    </values>
+    <values>
+        <field>clientId__c</field>
+        <value xsi:type="xsd:string">YOUR_CLIENT_ID</value>
+    </values>
+    <values>
+        <field>kid__c</field>
+        <value xsi:type="xsd:string">YOUR_KEY_ID</value>
+    </values>
+    <values>
+        <field>secret__c</field>
+        <value xsi:type="xsd:string">YOUR_SECRET</value>
+    </values>
+</CustomMetadata>

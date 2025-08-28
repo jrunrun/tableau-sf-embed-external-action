@@ -1,0 +1,33 @@
+<template>
+    <div class="slds-card">
+        <header class="slds-card__header slds-grid">
+            <div class="slds-media slds-media_center slds-has-flexi-truncate">
+                <div class="slds-media__figure">
+                    <!-- Optional: Add an icon here -->
+                </div>
+                <div class="slds-media__body">
+                    <h2 class="slds-card__header-title">
+                        <span>Tableau Visualization</span>
+                    </h2>
+                </div>
+                <div class="slds-no-flex">
+                    <lightning-button label="Update Custom Object" onclick={saveItems} class="slds-m-left_x-small"></lightning-button>
+                    <lightning-input 
+                        type="text" 
+                        label="Marks Data" 
+                        value={itemsDisplay} 
+                        readonly 
+                        class="slds-m-left_x-small"
+                        style="width: 300px;">
+                    </lightning-input>
+                </div>
+            </div>
+        </header>
+        <div class="slds-card__body slds-card__body_inner">
+            <div class="viz-embed">
+                <!-- Existing viz content goes here -->
+                <tableau-viz data-id="tableauViz" class="tableau-target-div" lwc:external></tableau-viz>
+            </div>
+        </div>
+    </div>
+</template>
